@@ -6,136 +6,312 @@
 <title>Flex UGC Radar</title>
 <style>
 * { box-sizing: border-box; }
+
 body {
-margin: 0;
-padding: 20px;
-background: #10121c;
-color: white;
-font-family: Arial, sans-serif;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #eef8ff;
+    color: #18334b;
 }
+
 header {
-text-align: center;
-padding: 25px 10px;
+    background: #d8efff;
+    padding: 25px 15px;
+    text-align: center;
 }
-h1 {
-color: #a78bfa;
-font-size: 32px;
+
+header h1 {
+    margin: 0;
+    color: #1674bb;
+    font-size: 30px;
 }
-header p { color: #b8b8c8; }
-.filter-area {
-max-width: 900px;
-margin: 20px auto;
-text-align: center;
+
+header p { color: #45677e; }
+
+.controls {
+    max-width: 1100px;
+    margin: 20px auto;
+    padding: 0 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
 }
+
 select {
-padding: 12px;
-width: 230px;
-border-radius: 10px;
-border: 1px solid #a78bfa;
-background: #202236;
-color: white;
-font-size: 16px;
+    padding: 12px;
+    border: 1px solid #a8d5f5;
+    border-radius: 8px;
+    background: white;
+    font-size: 15px;
 }
-#items {
-display: grid;
-grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-gap: 18px;
-max-width: 1100px;
-margin: 25px auto;
+
+#status {
+    color: #52738a;
+    font-size: 13px;
 }
+
+.grid {
+    max-width: 1100px;
+    margin: auto;
+    padding: 10px 15px 30px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 18px;
+}
+
 .item {
-background: #202236;
-border: 1px solid #383b55;
-border-radius: 15px;
-padding: 15px;
-text-align: center;
+    background: white;
+    border: 1px solid #d6eaf8;
+    border-radius: 13px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(30,100,150,.08);
 }
+
 .item img {
-width: 100%;
-height: 180px;
-object-fit: contain;
-border-radius: 10px;
+    width: 100%;
+    height: 210px;
+    object-fit: contain;
+    background: #f5fbff;
+    padding: 12px;
 }
-.item h3 { color: #c4b5fd; }
+
+.details { padding: 15px; }
+
+.details h3 {
+    margin: 0 0 10px;
+    font-size: 17px;
+}
+
 .price {
-color: #86efac;
-font-weight: bold;
+    font-size: 18px;
+    font-weight: bold;
+    color: #1674bb;
 }
+
+.info {
+    font-size: 13px;
+    color: #60798c;
+}
+
 .code {
-background: #10121c;
-padding: 10px;
-border-radius: 8px;
-overflow-wrap: anywhere;
+    background: #edf7ff;
+    padding: 9px;
+    border-radius: 7px;
+    font-weight: bold;
+    word-break: break-all;
+    margin-top: 12px;
 }
-#empty {
-text-align: center;
-color: #b8b8c8;
-grid-column: 1 / -1;
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #678397;
+    font-size: 13px;
+}
+
+.empty {
+    text-align: center;
+    grid-column: 1 / -1;
+    padding: 45px 10px;
+    color: #52738a;
 }
 </style>
 </head>
+
 <body>
+
 <header>
-<h1>Flex UGC Radar</h1>
-<p>Find Roblox UGC codes and their item prices!</p>
+    <h1>Flex UGC Radar</h1>
+    <p>Find the latest available Flex UGC codes!</p>
 </header>
-<div class="filter-area">
-<h2>Sort By</h2>
-<select id="sortBy">
-<option value="all">No Sort</option>
-<option value="free">Free</option>
-<option value="1-500">1–500 Robux</option>
-<option value="500-1000">500–1,000 Robux</option>
-<option value="1000-5000">1,000–5,000 Robux</option>
-<option value="5000-10000">5,000–10,000 Robux</option>
-</select>
+
+<div class="controls">
+    <select id="sort">
+        <option value="all">All</option>
+        <option value="free">Free</option>
+        <option value="1-500">1–500 Robux</option>
+        <option value="500-1000">500–1000 Robux</option>
+        <option value="1000-5000">1000–5000 Robux</option>
+        <option value="5000-10000">5000–10000 Robux</option>
+    </select>
+
+    <span id="status">Loading codes...</span>
 </div>
-<main id="items">
-<p id="empty">No UGC codes have been added yet.</p>
+
+<main class="grid" id="items">
+    <div class="empty">Loading UGC items...</div>
 </main>
+
+<footer>
+    Flex UGC Radar
+    <br>
+    Automatically refreshes every 5 minutes.
+</footer>
+
 <script>
-// Add verified UGC items here when a data source is connected.
-const ugcItems = [];
-const sortBy = document.getElementById("sortBy");
-const itemsContainer = document.getElementById("items");
-function displayItems() {
-const selected = sortBy.value;
-const filteredItems = ugcItems.filter(item => {
-const price = Number(item.price);
-if (selected === "all") return true;
-if (selected === "free") return price === 0;
-if (selected === "1-500") return price >= 1 && price <= 500;
-if (selected === "500-1000") return price > 500 && price <= 1000;
-if (selected === "1000-5000") return price > 1000 && price <= 5000;
-if (selected === "5000-10000") return price > 5000 && price <= 10000;
-return false;
-});
-itemsContainer.innerHTML = "";
-if (filteredItems.length === 0) {
-itemsContainer.innerHTML =
-'<p id="empty">No items found in this category yet.</p>';
-return;
+const DATA_URL = "./data.json";
+
+let ugcItems = [];
+
+const grid = document.getElementById("items");
+const sortSelect = document.getElementById("sort");
+const statusText = document.getElementById("status");
+
+function isAvailable(item) {
+    if (
+        item.available === false ||
+        item.deleted === true ||
+        item.expired === true
+    ) return false;
+
+    if (
+        item.expiresAt &&
+        new Date(item.expiresAt).getTime() <= Date.now()
+    ) return false;
+
+    if (
+        item.stock !== undefined &&
+        Number(item.stock) <= 0
+    ) return false;
+
+    return true;
 }
-filteredItems.forEach(item => {
-const card = document.createElement("div");
-card.className = "item";
-const image = document.createElement("img");
-image.src = item.image;
-image.alt = item.name;
-const name = document.createElement("h3");
-name.textContent = item.name;
-const price = document.createElement("p");
-price.className = "price";
-price.textContent = item.price + " Robux";
-const code = document.createElement("p");
-code.className = "code";
-code.textContent = "Code: " + item.code;
-card.append(image, name, price, code);
-itemsContainer.appendChild(card);
-});
+
+function renderItems() {
+    const filter = sortSelect.value;
+
+    let filtered = ugcItems.filter(isAvailable);
+
+    if (filter === "free") {
+        filtered = filtered.filter(
+            item => Number(item.price) === 0
+        );
+    } else if (filter !== "all") {
+        const [min, max] = filter.split("-").map(Number);
+
+        filtered = filtered.filter(item =>
+            Number(item.price) >= min &&
+            Number(item.price) <= max
+        );
+    }
+
+    grid.innerHTML = "";
+
+    if (filtered.length === 0) {
+        grid.innerHTML = `
+            <div class="empty">
+                <h3>No active codes found</h3>
+                <p>Check again later for available UGC items.</p>
+            </div>
+        `;
+        return;
+    }
+
+    filtered.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "item";
+
+        const img = document.createElement("img");
+        img.src = item.image || "";
+        img.alt = item.name || "UGC item";
+        img.loading = "lazy";
+
+        img.onerror = () => {
+            img.alt = "Image unavailable";
+        };
+
+        const details = document.createElement("div");
+        details.className = "details";
+
+        const name = document.createElement("h3");
+        name.textContent = item.name || "UGC Item";
+
+        const price = document.createElement("div");
+        price.className = "price";
+        price.textContent = Number(item.price) === 0
+            ? "FREE"
+            : `${item.price} Robux`;
+
+        details.append(name, price);
+
+        if (item.requirements) {
+            const requirements = document.createElement("p");
+            requirements.className = "info";
+            requirements.textContent =
+                "Requirements: " + item.requirements;
+            details.appendChild(requirements);
+        }
+
+        if (item.stock !== undefined) {
+            const stock = document.createElement("p");
+            stock.className = "info";
+            stock.textContent = "Stock remaining: " + item.stock;
+            details.appendChild(stock);
+        }
+
+        if (item.code) {
+            const code = document.createElement("div");
+            code.className = "code";
+            code.textContent = "Code: " + item.code;
+            details.appendChild(code);
+        }
+
+        card.append(img, details);
+        grid.appendChild(card);
+    });
 }
-sortBy.addEventListener("change", displayItems);
-displayItems();
+
+async function loadCodes() {
+    try {
+        statusText.textContent = "Updating...";
+
+        const response = await fetch(
+            DATA_URL + "?t=" + Date.now(),
+            { cache: "no-store" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not load data.json");
+        }
+
+        const data = await response.json();
+
+        ugcItems = Array.isArray(data)
+            ? data
+            : Array.isArray(data.items)
+                ? data.items
+                : [];
+
+        renderItems();
+
+        statusText.textContent =
+            "Last updated: " +
+            new Date().toLocaleTimeString();
+
+    } catch (error) {
+        console.error(error);
+
+        statusText.textContent = "Unable to update codes.";
+
+        if (ugcItems.length === 0) {
+            grid.innerHTML = `
+                <div class="empty">
+                    <h3>Unable to load UGC codes</h3>
+                    <p>Please check the data source.</p>
+                </div>
+            `;
+        }
+    }
+}
+
+sortSelect.addEventListener("change", renderItems);
+
+loadCodes();
+
+setInterval(loadCodes, 5 * 60 * 1000);
 </script>
+
 </body>
 </html>
