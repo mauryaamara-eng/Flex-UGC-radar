@@ -1,0 +1,94 @@
+
+name: Update Flex UGC Codes
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: pip install requests beautifulsoup4
+
+      - name: Collect active codes
+        run: |
+          python - <<'PY'
+          import requests
+          import json
+          from bs4 import BeautifulSoup
+
+          url = "https://robloxden.com/game-codes/flex-ugc"
+
+          response = requests.get(
+              url,
+              headers={"User-Agent": "Mozilla/5.0"},
+              timeout=30
+          )
+          response.raise_for_status()
+
+          soup = BeautifulSoup(response.text, "html.parser")
+          items = []
+
+          for table in soup.find_all("table"):
+              for row in table.find_all("tr"):
+                  cells = row.find_all(["td", "th"])
+                  if len(cells) < 3:
+                      continue
+
+                  code = cells[0].get_text(" ", strip=True)
+                  description = cells[1].get_text(" ", strip=True)
+                  status = cells[2].get_text(" ", strip=True).lower()
+
+                  code = code.replace("New Code", "").strip()
+
+                  if not code or status != "active":
+                      continue
+
+                  items.append({
+                      "name": description,
+                      "code": code,
+                      "price": None,
+                      "image": "",
+                      "available": True
+                  })
+
+          if not items:
+              raise Exception(
+                  "No active codes found. Existing data was preserved."
+              )
+
+          with open("data.json", "w", encoding="utf-8") as file:
+              json.dump(
+                  items,
+                  file,
+                  indent=2,
+                  ensure_ascii=False
+              )
+
+          print(f"Collected {len(items)} active codes.")
+          PY
+
+      - name: Save updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || (
+            git commit -m "Automatically update UGC codes" &&
+            git push
+          )
